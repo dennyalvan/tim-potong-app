@@ -1,11 +1,8 @@
 // ============================================================
-// CODE WORKER PRODUKSI ver.93
+// CODE WORKER PRODUKSI ver.94
 // ============================================================
-// PERUBAHAN ver.93 (request Denny, 20/11/26): rangkuman stok masuk pakai bold + underline.
-// Sebelumnya ver.92: (1) FIX akar masalah rangkuman stok masuk harian tidak
-// pernah muncul: filter memakai kolom created_at yang tidak ada di stok_kain (HTTP 400), sekarang
-// memakai created_at_wib; (2) balasan per-input hanya dihapus kalau rangkuman benar-benar terkirim;
-// (3) cegah dobel: roll dengan supplier+warna+kode roll+kg sama persis dilewati dan dilaporkan.
+// PERUBAHAN ver.94 (fix, 2/12/26): baca nota gagal karena model claude-sonnet-4-5 sudah dipensiunkan
+// Anthropic (30/11/26). Diganti ke claude-sonnet-5-5 di parseNotaKainDenganAI_.
 //
 // Riwayat versi lengkap: git log.
 //
@@ -3790,7 +3787,7 @@ async function parseNotaKainDenganAI_(env, base64Image, mimeType) {
   ].join('\n');
 
   const payload = {
-    model: 'claude-sonnet-4-5',
+    model: 'claude-sonnet-5-5',
     max_tokens: 4096,
     messages: [{
       role: 'user',
