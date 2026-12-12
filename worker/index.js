@@ -1,8 +1,8 @@
 // ============================================================
-// CODE WORKER PRODUKSI ver.94
+// CODE WORKER PRODUKSI ver.95
 // ============================================================
-// PERUBAHAN ver.94 (fix, 2/12/26): baca nota gagal karena model claude-sonnet-4-5 sudah dipensiunkan
-// Anthropic (30/11/26). Diganti ke claude-sonnet-5-5 di parseNotaKainDenganAI_.
+// PERUBAHAN ver.95 (fix, 12/12/26): teks "Masuk" gaya multi-warna gagal diparsing kalau kg ditulis tanpa
+// huruf "kg" (mis. "navy 25.40 / 1234"). Regex baris warna+kg+kode mewajibkan "k"; kini "kg" opsional.
 //
 // Riwayat versi lengkap: git log.
 //
@@ -1420,7 +1420,7 @@ function isBarisPasanganKgKode_(line) {
 }
 
 function isBarisWarnaKgKode_(line) {
-  return /^\S.*?\s+[\d]+[.,]?[\d]*\s*kg?\s*\/\s*\S+\s*$/i.test(line.trim());
+  return /^\S.*?\s+[\d]+[.,]?[\d]*\s*(?:kg?)?\s*\/\s*\S+\s*$/i.test(line.trim());
 }
 
 function isBarisLanjutanMasuk_(line) {
@@ -1561,7 +1561,7 @@ function parseBarisMasuk_(lines) {
     const hasilC = [];
     let semuaBarisCocok = true;
     for (const lineLain of sisaBarisLain) {
-      const mBaris = lineLain.match(/^(.*?)\s+([\d]+[.,]?[\d]*)\s*kg?\s*\/\s*(\S+)\s*$/i);
+      const mBaris = lineLain.match(/^(.*?)\s+([\d]+[.,]?[\d]*)\s*(?:kg?)?\s*\/\s*(\S+)\s*$/i);
       if (!mBaris) { semuaBarisCocok = false; break; }
       const warnaC = mBaris[1].trim().toUpperCase();
       const kgC = parseFloat(mBaris[2].replace(',', '.'));
