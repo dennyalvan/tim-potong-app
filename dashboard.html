@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!--
 ============================================================
-DASHBOARD ver.91
+DASHBOARD ver.92
 ============================================================
+PERUBAHAN ver.92 (28/12/26): Kirim Rekap - item gagal tetap di antrian; sesi PIN habis minta PIN ulang di tempat.
 PERUBAHAN ver.91 (fix bug QC dobel, 15/10/26): tombol "Kirim Rekap" sekarang dikunci selama proses
 kirim berjalan (sebelumnya bisa aktif lagi di tengah proses lalu ke-tap 2x -> QC masuk dobel).
 Riwayat lengkap: git log.
@@ -1589,12 +1590,12 @@ document.getElementById('btnKirimRekap').addEventListener('click', function () {
   btn.textContent = 'Mengirim...';
 
   const antrianSalinan = antrianQC.slice();
-  let berhasil = 0, gagalPesan = [];
+  let berhasil = 0, gagalPesan = [], itemGagal = [], sudahCobaLogin = false;
 
   function prosesSatuPersatu(i) {
     if (i >= antrianSalinan.length) {
       sedangKirimQC = false;
-      antrianQC = [];
+      antrianQC = itemGagal; // v.92: yang gagal tetap di antrian supaya bisa dikirim ulang
       renderAntrian();
       muatDaftarLaporan();
       if (gagalPesan.length > 0) {
@@ -1607,6 +1608,7 @@ document.getElementById('btnKirimRekap').addEventListener('click', function () {
     }
     const item = antrianSalinan[i];
     const payload = { initData: tg.initData, timPotongId: item.timPotongId, mode: item.mode };
+    function gagalItem(pesan) { gagalPesan.push(item.preview + ': ' + pesan); itemGagal.push(item); prosesSatuPersatu(i + 1); }
     if (item.mode === 'ringkas') payload.ringkas = item.ringkas; else payload.rincian = item.rincian;
 
     fetch(WORKER_URL + '/submit-qc', {
@@ -1614,13 +1616,27 @@ document.getElementById('btnKirimRekap').addEventListener('click', function () {
     })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data.ok) berhasil++; else gagalPesan.push(item.preview + ': ' + data.error);
-        prosesSatuPersatu(i + 1);
+        if (data.ok) { berhasil++; prosesSatuPersatu(i + 1); return; }
+        // v.92: sesi login browser (PIN) habis di tengah pengiriman - minta PIN lagi di tempat
+        // (tanpa reload, antrian tetap utuh) lalu ulangi item ini.
+        const sesiHabis = /Sesi login browser/.test(data.error || '') && !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+        if (sesiHabis && !sudahCobaLogin) {
+          sudahCobaLogin = true;
+          const pin = prompt('Sesi admin habis. Masukkan PIN Admin untuk lanjut kirim:');
+          if (pin) {
+            fetch(WORKER_URL + '/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin }) })
+              .then(function (r2) { return r2.json(); })
+              .then(function (d2) {
+                if (d2.ok) { localStorage.setItem('adminPinToken', d2.token); tg.initData = d2.token; prosesSatuPersatu(i); }
+                else gagalItem('PIN salah.');
+              })
+              .catch(function (e) { gagalItem(e.message); });
+            return;
+          }
+        }
+        gagalItem(data.error);
       })
-      .catch(function (e) {
-        gagalPesan.push(item.preview + ': ' + e.message);
-        prosesSatuPersatu(i + 1);
-      });
+      .catch(function (e) { gagalItem(e.message); });
   }
   prosesSatuPersatu(0);
 });
